@@ -4,28 +4,43 @@
 
   /**
    * 기능 및 역할: 소수점 버림 후의 개인별 기본 부담액(잔여 분배 전)을 구한다.
-   * 핵심 로직: 기본은 총액/N. 감면 대상은 기본액 x (1 - K%)이고, 줄어든 금액은 감면 대상이 아닌
-   *            사람에게 균등 재분배한다. 큰 금액에서도 오차가 없도록 BigInt(큰 정수)로 계산한다.
+   * 핵심 로직: 기본 부담액에서 비율 또는 원 단위 금액을 빼고, 줄어든 금액을 미감면 참여자에게 재분배한다.
+   *            공통 분모를 100 × N으로 두고 BigInt로 계산해서 합산 후 한 번만 버림한다.
    */
   function baseShares(total, ids, discounts) {
     const out = {};
     if (!ids.length) return out;
     const T = BigInt(ns.toWon(total));
     const N = BigInt(ids.length);
-    const pct = {};
-    let sumPct = 0n;
+    const denominator = 100n * N;
+    const base = 100n * T;
+    const reductions = new Map();
+    let totalReduction = 0n;
     for (const id of ids) {
-      const p = ns.toPct(discounts && discounts[id]);
-      if (p > 0) { pct[id] = BigInt(p); sumPct += BigInt(p); }
+      const discount = ns.discountTerms(discounts && discounts[id]);
+      let reduction;
+      if (discount.kind === 'won') {
+        const value = Number(discount.value);
+        reduction = Number.isSafeInteger(value) && value > 0 && BigInt(value) <= T / N
+          ? BigInt(value) * denominator : 0n;
+      } else {
+        reduction = T * BigInt(ns.toPct(discount.value));
+      }
+      if (reduction > 0n) {
+        reductions.set(id, reduction);
+        totalReduction += reduction;
+      }
     }
-    const R = N - BigInt(Object.keys(pct).length); // 감면 대상이 아닌 사람 수
-    if (R === 0n || sumPct === 0n) {
+    const R = N - BigInt(reductions.size);
+    if (R === 0n || totalReduction === 0n) {
       for (const id of ids) out[id] = Number(T / N);
       return out;
     }
-    const den = 100n * N * R;
     for (const id of ids) {
-      out[id] = id in pct ? Number((T * (100n - pct[id]) * R) / den) : Number((T * (100n * R + sumPct)) / den);
+      const reduction = reductions.get(id);
+      out[id] = reduction === undefined
+        ? Number((base * R + totalReduction) / (denominator * R))
+        : Number((base - reduction) / denominator);
     }
     return out;
   }

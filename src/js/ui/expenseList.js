@@ -12,7 +12,12 @@
     const skipped = !r.included.includes(x.id);
     const who = ids.length === state.members.length ? '전원' : ids.map(nameOf).map(esc).join(', ');
     const per = ids.length ? Math.floor(x.amount / ids.length) : 0;
-    const discs = Object.keys(x.discounts || {}).filter((id) => ids.includes(id)).map((id) => `${esc(nameOf(id))} ${x.discounts[id]}% 감면`);
+    const discs = ids.flatMap((id) => {
+      const { kind, value } = ns.discountTerms(x.discounts && x.discounts[id]);
+      if (!(Number(value) > 0)) return [];
+      const discount = kind === 'won' ? won(value) : `${esc(value)}%`;
+      return [`${esc(nameOf(id))} ${discount} 감면`];
+    });
     const rest = ids.length && ns.remainderOf(x.amount, ids, x.discounts) > 0;
     const mode = rest ? (x.mode === 'random' ? ' · 잔여 랜덤' : ' · 잔여 결제자 부담') : '';
     const why = (r.invalid.find((v) => v.id === x.id) || {}).reason || '';
@@ -28,9 +33,9 @@
   }
 
   /** 기능 및 역할: 지출 목록과 "총 지출" 한 줄을 그린다. */
-  function renderExpenses() {
+  function renderExpenses(result) {
     const { state, $, won } = ns;
-    const r = ns.computeAll(state.members, state.expenses);
+    const r = result || ns.computeAll(state.members, state.expenses);
     $('expenseList').innerHTML = state.expenses.length
       ? state.expenses.map((x) => expenseItem(x, r)).join('')
       : '<li class="empty">지출을 추가하면 여기에 쌓여요.</li>';
@@ -49,6 +54,7 @@
     form.participants = new Set(form.editingMembers);
     form.discounts = Object.assign({}, x.discounts || {});
     Object.keys(form.discounts).forEach((id) => { if (!form.participants.has(id)) delete form.discounts[id]; });
+    ns.recordDiagnostic('edit', { amount: x.amount, participants: form.participants.size });
     ns.render();
     $('expTitle').value = x.title;
     $('expAmount').value = Number(x.amount).toLocaleString('ko-KR');
@@ -63,9 +69,10 @@
       const edit = e.target.closest('[data-edit]');
       const { state, form } = ns;
       if (del) {
+        const x = state.expenses.find((v) => v.id === del.dataset.del);
         state.expenses = state.expenses.filter((x) => x.id !== del.dataset.del);
         if (form.editingId === del.dataset.del) ns.resetForm();
-        ns.commit();
+        ns.commit(x && { amount: x.amount, participants: x.participants.length });
       } else if (edit) {
         const x = state.expenses.find((v) => v.id === edit.dataset.edit);
         if (x) startEdit(x);

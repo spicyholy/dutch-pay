@@ -20,8 +20,15 @@
   function enforceDiscountRule() {
     if (!ns.checkDiscountCount([...form.participants], form.discounts).ok) {
       form.discounts = {};
-      ns.toast('감면 대상이 전원이 되어 감면을 해제했어요');
+      reportValidation('감면 대상이 전원이 되어 감면을 해제했어요');
     }
+  }
+
+  /** 기능 및 역할: 지출 입력 검증 결과를 이름이나 입력 원문 없이 남기고 오류를 안내한다. */
+  function reportValidation(error = null) {
+    const amount = Number(ns.$('expAmount').value.replace(/[^\d]/g, ''));
+    ns.recordDiagnostic('validate', { amount, participants: form.participants.size, error });
+    if (error) ns.toast(error);
   }
 
   /**
@@ -40,5 +47,6 @@
   ns.form = form;
   ns.formMembers = formMembers;
   ns.enforceDiscountRule = enforceDiscountRule;
+  ns.reportValidation = reportValidation;
   ns.resetForm = resetForm;
 })(globalThis.DutchPay = globalThis.DutchPay || {});

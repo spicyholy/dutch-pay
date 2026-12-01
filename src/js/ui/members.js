@@ -19,9 +19,10 @@
    *            이미 저장된 지출은 바꾸지 않고 새 지출 입력 폼의 선택만 갱신한다.
    */
   function bindMembers() {
-    const { $, state } = ns;
+    const { $ } = ns;
     $('memberForm').addEventListener('submit', (e) => {
       e.preventDefault();
+      const { state } = ns;
       const input = $('memberInput');
       const check = ns.checkMemberName(state.members, input.value);
       if (!check.ok) { if (input.value.trim()) ns.toast(check.error); return; }

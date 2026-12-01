@@ -41,9 +41,8 @@
   }
 
   /**
-   * 기능 및 역할: 감면 인원 선택과 % 입력을 처리한다.
-   * 핵심 로직: 새로 감면을 켤 때 감면 대상 수 규칙(0명 이상 N-1명 이하)을 넘으면 거부하고 안내한다.
-   *            % 입력은 정수만 받는다. 소수점(. ,)이 들어오면 소수 부분을 버리고 안내한다. 0~100으로 제한한다.
+   * 기능 및 역할: 감면 인원, 단위, 값을 고른다.
+   * 핵심 로직: 단위 변경 시 값을 비운다. 원 단위는 원문을 보관해 저장할 때 검증한다.
    */
   function bindDiscounts() {
     const { $, form } = ns;
@@ -54,7 +53,7 @@
       if (id in form.discounts) delete form.discounts[id];
       else {
         const check = ns.checkDiscountCount([...form.participants], Object.assign({}, form.discounts, { [id]: 10 }));
-        if (!check.ok) return ns.toast(check.error);
+        if (!check.ok) return ns.reportValidation(check.error);
         form.discounts[id] = 10;
       }
       ns.renderForm();
@@ -62,9 +61,22 @@
     $('discountInputs').addEventListener('input', (e) => {
       const el = e.target.closest('input[data-id]');
       if (!el) return;
-      if (/[.,]/.test(el.value)) ns.toast('감면율은 정수만 입력할 수 있어요');
+      const id = el.dataset.id;
+      if (ns.discountTerms(form.discounts[id]).kind === 'won') {
+        form.discounts[id] = { kind: 'won', value: el.value };
+        return;
+      }
+      if (/[.,]/.test(el.value)) ns.reportValidation('감면율은 정수만 입력할 수 있어요');
       el.value = el.value.split(/[.,]/)[0].replace(/[^\d]/g, '').slice(0, 3);
-      form.discounts[el.dataset.id] = Math.min(100, Number(el.value) || 0);
+      form.discounts[id] = Math.min(100, Number(el.value) || 0);
+    });
+    $('discountInputs').addEventListener('change', (e) => {
+      const select = e.target.closest('select[data-discount-unit]');
+      if (!select) return;
+      const id = select.dataset.discountUnit;
+      form.discounts[id] = select.value === 'won' ? { kind: 'won', value: '' } : '';
+      ns.renderForm();
+      $(`disc-${id}`).focus();
     });
   }
 

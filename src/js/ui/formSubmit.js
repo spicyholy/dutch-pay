@@ -12,12 +12,21 @@
     const amount = Number($('expAmount').value.replace(/[^\d]/g, '')) || 0;
     const payer = $('expPayer').value;
     const participants = [...form.participants].filter((id) => ns.member(id));
-    if (!title) { ns.toast('항목을 입력하세요'); return null; }
+    if (!title) { ns.reportValidation('항목을 입력하세요'); return null; }
     const discounts = {};
-    participants.forEach((id) => { if (form.discounts[id] > 0) discounts[id] = ns.toPct(form.discounts[id]); });
+    for (const id of participants) {
+      if (Object.hasOwn(form.discounts, id)) discounts[id] = form.discounts[id];
+    }
     const exp = { id: form.editingId || ns.uid(), title, amount, payer, participants, discounts, mode: 'payer', seed: 1 };
     const check = ns.validateExpense(exp, ns.state.members.map((m) => m.id));
-    if (!check.ok) { ns.toast(check.error); return null; }
+    ns.reportValidation(check.ok ? null : check.error);
+    if (!check.ok) return null;
+    for (const id of Object.keys(discounts)) {
+      const { kind, value } = ns.discountTerms(discounts[id]);
+      const n = Number(value);
+      if (n === 0) delete discounts[id];
+      else discounts[id] = kind === 'won' ? { kind, value: n } : n;
+    }
     return exp;
   }
 
@@ -59,7 +68,7 @@
   function bindFormSubmit() {
     ns.$('expenseForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!ns.activeIds().length) return ns.toast('먼저 참여자를 추가하세요');
+      if (!ns.activeIds().length) return ns.reportValidation('먼저 참여자를 추가하세요');
       const exp = readExpense();
       if (!exp || !(keepPreviousChoice(exp) || await askRemainder(exp))) return;
       const { state, form } = ns;
@@ -68,7 +77,7 @@
         ns.toast('수정했어요');
       } else state.expenses.push(exp);
       ns.resetForm();
-      ns.commit();
+      ns.commit({ amount: exp.amount, participants: exp.participants.length });
     });
   }
 

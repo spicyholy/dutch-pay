@@ -17,9 +17,9 @@
    * 기능 및 역할: 정산 결과 영역 전체를 다시 그린다.
    * 핵심 로직: computeAll 결과(요약·표·송금)를 화면에 넣고, 계산된 지출이 없으면 복사 버튼을 끈다.
    */
-  function renderResult() {
+  function renderResult(result) {
     const { state, $, esc, won } = ns;
-    const r = ns.computeAll(state.members, state.expenses);
+    const r = result || ns.computeAll(state.members, state.expenses);
     $('balances').innerHTML = balanceTable(r.balances);
     $('transfers').innerHTML = r.transfers.length
       ? r.transfers.map((t) => `<li><span>${esc(t.fromName)}</span><span class="arrow">→</span><span>${esc(t.toName)}</span><span class="amt">${won(t.amount)}</span></li>`).join('')

@@ -3,12 +3,17 @@
 (function (ns) {
   'use strict';
 
+  /** 기능 및 역할: 기존 숫자 감면율과 새 원 단위 감면을 같은 형태로 읽는다. */
+  function discountTerms(discount) {
+    return discount && typeof discount === 'object' ? discount : { kind: 'percent', value: discount };
+  }
+
   /**
    * 기능 및 역할: 감면을 받는 사람 수를 센다. (감면율 0%는 감면 대상이 아니다)
-   * 핵심 로직: 함께하는 사람 중 감면율이 1 이상인 사람만 센다.
+   * 핵심 로직: 함께하는 사람 중 감면율 또는 감면 금액이 양수인 사람만 센다.
    */
   function countDiscounted(participants, discounts) {
-    return participants.filter((id) => Number(discounts && discounts[id]) > 0).length;
+    return participants.filter((id) => Number(discountTerms(discounts && discounts[id]).value) > 0).length;
   }
 
   /**
@@ -38,19 +43,28 @@
     const parts = (exp.participants || []).filter((id) => memberIds.includes(id));
     if (!parts.length) return { ok: false, error: '함께 쓴 사람을 한 명 이상 선택하세요' };
     if (!parts.includes(exp.payer)) return { ok: false, error: '결제한 사람은 함께 쓴 사람에 포함되어야 해요' };
-    const rate = checkDiscountRates(parts, exp.discounts);
+    const rate = checkDiscountRates(parts, exp.discounts, amount);
     return rate.ok ? checkDiscountCount(parts, exp.discounts) : rate;
   }
 
   /**
-   * 기능 및 역할: 감면율이 0~100의 정수인지 검사한다. (소수나 범위 밖 값은 예외처리로 거부)
-   * 핵심 로직: 함께한 사람의 감면율 값마다 Number.isInteger와 0~100 범위를 확인한다. 값이 없으면 감면 없음.
+   * 기능 및 역할: % 감면과 원 단위 감면이 각각 정수 범위 안에 있는지 검사한다.
+   * 핵심 로직: 직접 감면액은 기본 부담액을 넘길 수 없다.
    */
-  function checkDiscountRates(participants, discounts) {
+  function checkDiscountRates(participants, discounts, amount) {
     for (const id of participants) {
       const v = discounts && discounts[id];
       if (v === undefined || v === null || v === '') continue;
-      if (typeof v === 'boolean' || !Number.isInteger(Number(v)) || Number(v) < 0 || Number(v) > 100) {
+      const { kind, value } = discountTerms(v);
+      const n = Number(value);
+      if (kind === 'won') {
+        const isDigits = typeof value === 'number' || (typeof value === 'string' && /^\d*$/.test(value));
+        if (!isDigits || !Number.isSafeInteger(n) || n < 0) {
+          return { ok: false, error: '감면 금액은 0원 이상의 정수만 입력할 수 있어요' };
+        }
+        const max = Math.floor(amount / participants.length);
+        if (n > max) return { ok: false, error: `감면 금액은 ${ns.won(max)}까지 입력할 수 있어요` };
+      } else if (typeof v === 'object' || typeof v === 'boolean' || !Number.isInteger(n) || n < 0 || n > 100) {
         return { ok: false, error: '감면율은 0~100의 정수만 입력할 수 있어요' };
       }
     }
@@ -76,6 +90,7 @@
     return { ok: true, name: `${base(n)}(${next})`, renames };
   }
 
+  ns.discountTerms = discountTerms;
   ns.countDiscounted = countDiscounted;
   ns.checkDiscountCount = checkDiscountCount;
   ns.checkDiscountRates = checkDiscountRates;

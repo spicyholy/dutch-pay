@@ -16,15 +16,27 @@
     return { groupName: '', members: [], expenses: [] };
   }
 
-  /** 기능 및 역할: 현재 데이터를 브라우저에 저장한다. (실패해도 앱은 계속 동작) */
+  /** 기능 및 역할: 현재 데이터를 바로 저장한다. 입력 중에는 이 동작만 사용한다. */
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(ns.state)); } catch (_) { /* 저장 실패는 무시 */ }
+    try {
+      localStorage.setItem(KEY, JSON.stringify(ns.state));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /** 기능 및 역할: 저장 작업의 결과를 기록하고, 브라우저 저장 실패를 안내한다. */
+  function reportSave(saved, details) {
+    const error = saved ? null : '브라우저에 저장하지 못했어요';
+    ns.recordDiagnostic('save', { ...details, error });
+    if (error) ns.toast(error);
   }
 
   /** 기능 및 역할: 저장 후 화면을 다시 그린다. (ns.render는 app.js에서 연결) */
-  function commit() {
-    save();
-    ns.render();
+  function commit(details) {
+    reportSave(save(), details);
+    ns.render({ recordResult: true });
   }
 
   /** 기능 및 역할: 모든 데이터를 지우고 빈 상태로 되돌린다. */
@@ -34,6 +46,7 @@
 
   ns.state = load();
   ns.save = save;
+  ns.reportSave = reportSave;
   ns.commit = commit;
   ns.resetState = resetState;
   ns.member = (id) => ns.state.members.find((m) => m.id === id);

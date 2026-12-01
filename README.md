@@ -1,79 +1,31 @@
-# Dutch-Pay-Ver1.0
+# dutch-pay
 
-모임에서 생기는 복잡한 변수(택시, 술 안 마신 사람, 운전자 감면, 번갈아 결제)를 반영해 정산하고, **누가 누구에게 얼마를 보낼지**까지 자동으로 계산해 주는 더치페이 웹앱입니다. 로그인과 서버 없이 브라우저에서만 동작합니다.
+여러 명이 번갈아 결제한 내역과 지출별 참여 인원, 감면 조건을 반영해 누구에게 얼마를 보낼지 계산하는 정산 웹앱이다. 계산과 자동 저장은 브라우저에서 처리한다.
 
-## 데모
+## 사용하기
 
-(릴리즈 태그: `Dutch-Pay-Ver1.0`)
-[text](https://drive.google.com/file/d/1iCLVs0ZjSHHdzd6SbosHw4fLXHQbqh8T/view?usp=sharing)
+1. 시작 화면에서 모드를 고르고 `시작하기`를 누른다.
+2. 참여자를 추가하고 각 지출의 금액, 결제자, 함께 쓴 사람을 입력한다.
+3. 감면을 받는 사람별로 `%` 또는 `원`을 선택한다. 예를 들어 30,000원을 세 명이 나눌 때 한 사람을 2,000원, 한 사람을 10% 감면하면 각각 8,000원, 9,000원, 13,000원을 부담한다.
+4. 송금 목록을 보고 `결과 텍스트 복사`로 카카오톡에 공유한다.
 
-| 이름 | 저장소 | GitHub Pages 데모 | 한 줄 설명 |
-|---|---|---|---|
-| 김진서 | [tragicoding/HandsOn](https://github.com/tragicoding/HandsOn) | [tragicoding.github.io/HandsOn](https://tragicoding.github.io/HandsOn/) | 감면·잔여 금액·차등 부담까지 반영해 송금 횟수를 최소로 줄여 주는 모임 정산 웹앱 |
+갱신하거나 다시 접속하면 같은 브라우저의 정산 기록을 불러온다. 비율 감면으로 저장한 기존 지출도 편집할 수 있다.
 
+작업 중 오류가 나면 브라우저 개발자 도구의 콘솔에서 `DutchPay.readDiagnostics()`로 최근 최대 100건의 진단 기록을 확인할 수 있다. 시각, 단계, 오류 메시지, 금액, 인원 수를 기록한다.
 
-## 주요 기능
+## 실행과 배포
 
-- **참여자 관리**: 이름을 추가하고, 노드를 눌러 활성/비활성을 전환합니다. 동명이인은 `(1)`, `(2)`로 구분합니다.
-- **지출 입력**: 항목, 금액, 결제자, 함께한 사람을 입력하고 수정·삭제할 수 있습니다. 결제자는 반드시 함께한 사람에 포함됩니다.
-- **감면율**: 특정 참여자에게 0~100% 정수 감면을 적용하고, 감면액은 나머지 사람이 균등하게 나눠 냅니다. (전원 감면은 불가)
-- **잔여 금액 처리**: 나누어떨어지지 않으면 "결제자가 부담" 또는 "랜덤 배분"을 고를 수 있습니다.
-- **정산 결과**: 사람별 낸 돈, 쓴 돈, 차액을 계산하고 송금을 상계해 송금 횟수를 줄입니다. (최대 인원 − 1번)
-- **결과 복사**: 정산 결과를 텍스트로 복사해 단톡방에 붙여넣을 수 있습니다.
-- **저장**: 입력한 내용은 브라우저 `localStorage`에 저장되어 새로고침해도 유지됩니다.
-
-## 실행 방법
-
-설치할 것은 없습니다. 저장소를 받은 뒤 `index.html`(또는 `src/index.html`)을 브라우저로 열면 됩니다.
-
-```bash
-git clone https://github.com/tragicoding/HandsOn.git
-cd HandsOn
-# index.html 을 브라우저로 열기
-```
-
-### 테스트
-
-로직은 Node, 화면은 Playwright(Chromium)로 검증합니다.
-
-```bash
-npm install playwright
-node scripts/test/run_tests.js
-```
-
-## 프로젝트 구조
-
-```
-.
-├── index.html            # GitHub Pages 진입점 (src/index.html로 이동)
-├── src/
-│   ├── index.html
-│   ├── css/              # base, form, modal, result
-│   └── js/
-│       ├── app.js
-│       ├── core/         # 계산 (settle, transfer, money, random, validate, share)
-│       ├── data/         # 저장 (store)
-│       └── ui/           # 화면 (copy 등)
-├── scripts/test/         # 로직·UI 테스트
-├── docs/                 # PRD, requirements, 로그, 회고
-└── .claude/              # agents, skills, workflow
-```
+- 로컬에서는 저장소의 `index.html`을 열면 된다.
+- GitHub Pages에는 `main`의 루트를 게시한다. 루트 `index.html`이 `src/index.html`로 연결하고 리소스를 상대 경로로 로드한다.
+- 정산 로직 검증은 `node scripts/test/phase2_claude_logic.test.js`로 실행한다. 기존 브라우저 회귀 테스트까지 실행하려면 Playwright와 Chromium을 준비한 뒤 `node scripts/test/run_tests.js`를 실행한다.
 
 ## 문서
 
-- [PRD](docs/PRD.md): 왜, 누구를 위해, 어디까지 만드는지
-- [요구사항](docs/requirements.md): 기능·비기능 요구사항과 계산 규칙
-- [테스트 로그](docs/log/testlog): 회차별 테스트 결과
-- [회고](docs/reflection): phase별 관찰과 한계
+| 문서 | 내용 |
+|---|---|
+| [PRD](docs/PRD.md) | 제품 범위와 사용자 흐름 |
+| [요구사항](docs/requirements.md) | 계산 규칙과 품질 기준 |
+| [ADR 0001](docs/adr/0001-static-deployment.md) | GitHub Pages와 브라우저 저장 결정 |
+| [ADR 0002](docs/adr/0002-won-discount.md) | 비율·원 단위 감면 저장과 계산 결정 |
 
-## Phase별 개발 비교
-
-같은 앱을 만드는 방식을 세 가지로 달리해 비교했습니다. 같은 테스트와 같은 판정 기준(명세에 없는 동작은 가정이 아니라 FAIL)을 적용했습니다.
-
-| 브랜치 | 방식 | 테스트 결과 |
-|---|---|---|
-| `phase0` | 프롬프트 한 줄로 만든 나이브 베이스라인 | 84 PASS / 69 FAIL (153건) |
-| `phase2/doc` | PRD·requirements만 참고해 구현 | 137 PASS / 10 FAIL (147건) |
-| `phase2/claude` | PRD·requirements + `.claude`(agents, skills, workflow) | 153 PASS / 0 FAIL (153건) |
-
-> `phase2/doc`은 동명이인 로직을 별도 함수로 시험할 수 없어 UI에서만 확인하므로 총 건수가 다릅니다.
+이전 과제 버전은 `Dutch-Pay-Ver1.0` 태그에서 확인할 수 있다. [이전 데모 영상](https://drive.google.com/file/d/1iCLVs0ZjSHHdzd6SbosHw4fLXHQbqh8T/view?usp=sharing)
