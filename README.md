@@ -2,6 +2,8 @@
 
 여러 명이 번갈아 결제한 내역과 지출별 참여 인원, 감면 조건을 반영해 누구에게 얼마를 보낼지 계산하는 정산 웹앱이다. 계산과 자동 저장은 브라우저에서 처리한다.
 
+[더치페이 실행](https://spicyholy.github.io/dutch-pay/) · [Dutch Pay 1.1 릴리즈](https://github.com/spicyholy/dutch-pay/releases/tag/Dutch-Pay-Ver1.1)
+
 ## 사용하기
 
 1. 시작 화면에서 모드를 고르고 `시작하기`를 누른다.
